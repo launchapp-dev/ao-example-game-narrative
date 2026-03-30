@@ -1,0 +1,47 @@
+default_workflow_ref: design-narrative
+
+workflows:
+  - id: design-narrative
+    name: "Full Game Narrative Design"
+    description: "Complete narrative pipeline: world-building → characters → plot architecture → dialogue → lore validation → continuity check (with rework loop) → package compilation"
+    phases:
+      - world-building
+      - character-design
+      - narrative-architecture
+      - dialogue-writing
+      - lore-validation
+      - continuity-check:
+          on_verdict:
+            rework:
+              target: dialogue-writing
+          max_rework_attempts: 2
+      - package-compile
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: quick-design
+    name: "Quick Narrative Design (No Lore Validation)"
+    description: "Rapid prototyping pipeline — skips dedicated lore validation pass, single continuity check, no rework loop"
+    phases:
+      - world-building
+      - character-design
+      - narrative-architecture
+      - dialogue-writing
+      - continuity-check:
+          on_verdict:
+            rework:
+              target: dialogue-writing
+          max_rework_attempts: 1
+      - package-compile
+
+  - id: world-only
+    name: "World Building Only"
+    description: "Generate the world bible and character profiles for early concepting — stops before plot architecture"
+    phases:
+      - world-building
+      - character-design

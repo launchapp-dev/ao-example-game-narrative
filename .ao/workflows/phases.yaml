@@ -1,0 +1,315 @@
+phases:
+  world-building:
+    mode: agent
+    agent: world-builder
+    directive: |
+      Read config/game-concept.yaml to understand the game setting, genre, themes, and tone.
+      Read config/narrative-rules.md for any design constraints that must be respected.
+
+      Build a complete game world from this concept. Your output must be rich enough that five other agents
+      can work from it independently without asking clarifying questions.
+
+      Required outputs:
+      1. `output/world-bible.md` — Full world document with sections for: Geography, Factions, Power System,
+         History & Timeline, Mythology/Religion, Culture & Economy, and Lore Anchors.
+         Lore anchors section must be comprehensive — list every proper noun, faction name, place name,
+         historical date, and power system rule that is canonical and must not be contradicted.
+
+      2. `output/lore-index.json` — Machine-readable index structured as:
+         {
+           "proper_nouns": [{"name": "...", "type": "person|place|faction|artifact|event", "description": "..."}],
+           "faction_names": [{"name": "...", "alignment": "...", "power_level": "..."}],
+           "place_names": [{"name": "...", "region": "...", "significance": "..."}],
+           "power_rules": [{"rule": "...", "constraint": "..."}],
+           "historical_dates": [{"date": "...", "event": "..."}]
+         }
+
+      The sample game concept in config/game-concept.yaml is a dark fantasy RPG about a fractured kingdom
+      where three factions vie for control of a dying magical source. Build this world in full detail.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false
+
+  character-design:
+    mode: agent
+    agent: character-designer
+    directive: |
+      Read the following files before starting:
+      - `output/world-bible.md` — world lore, factions, power system
+      - `output/lore-index.json` — canonical names and places
+
+      Design 5-8 memorable characters for this game. Every character's name must come from the lore-appropriate
+      naming conventions established in the world bible. Every faction allegiance must match an existing faction.
+
+      Characters required:
+      - 1-2 protagonists (the player character origin stories and motivations)
+      - 1-2 antagonists (with understandable, non-cartoonish motivations)
+      - 2-3 companions (recruitable party members with their own arcs)
+      - 1-2 key NPCs (quest givers, faction leaders, pivotal figures)
+
+      For each character include: name, age, faction, social position, core motivation, character arc
+      (with multiple possible endings), dialogue voice description, relationship flags (recruitable/romanceable/killable),
+      and relationships to all other characters in your roster.
+
+      Required outputs:
+      1. `output/character-profiles.md` — full character sheets using templates/character-sheet-template.md format
+      2. `output/relationship-web.md` — relationship graph showing: how each pair relates, the tension or bond
+         between them, and which relationships shift based on player choices
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false
+
+  narrative-architecture:
+    mode: agent
+    agent: narrative-architect
+    directive: |
+      Read ALL of the following files before designing the narrative structure:
+      - `output/world-bible.md`
+      - `output/lore-index.json`
+      - `output/character-profiles.md`
+      - `output/relationship-web.md`
+      - `config/narrative-rules.md` — max branch depth, quest count targets, etc.
+
+      Use sequential-thinking to plan the narrative structure before writing it down.
+      Walk through at least two complete paths from start to ending to catch dependency issues.
+
+      Design:
+      1. Main quest: 3-5 acts with 2-4 quests each. Each quest gets: ID (e.g. main-act1-q1), name,
+         description, key characters, prerequisites, what it unlocks, what it blocks on alternate paths.
+      2. Side quests: 4-6 chains. Each chain has 2-4 quests that form a mini-arc.
+      3. Branch points: At minimum 5 major forks. For each: the choice presented to the player,
+         what each option leads to short-term and long-term.
+      4. Endings: 3-4 endings with descriptions and the choice patterns that lead there.
+
+      Required outputs:
+      1. `output/quest-structure.md` — full narrative blueprint organized by act
+      2. `output/quest-dependencies.json` — structured graph:
+         {
+           "quests": {
+             "<quest-id>": {
+               "name": "...", "act": 1, "type": "main|side",
+               "prerequisites": ["quest-id", ...],
+               "unlocks": ["quest-id", ...],
+               "blocks": ["quest-id", ...],
+               "required_characters": [{"character": "...", "state": "alive|recruited|dead|any"}]
+             }
+           }
+         }
+      3. `output/branch-map.md` — ASCII art showing the full branch structure from start to each ending
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false
+
+  dialogue-writing:
+    mode: agent
+    agent: dialogue-writer
+    directive: |
+      FIRST: Check if `output/continuity-notes.md` exists. If it does, READ IT COMPLETELY before
+      writing a single line of dialogue. Every numbered issue in that file must be addressed.
+
+      Read ALL prior outputs:
+      - `output/world-bible.md` — for lore, proper nouns, faction names
+      - `output/lore-index.json` — canonical reference for every name
+      - `output/character-profiles.md` — character voices and relationship flags
+      - `output/relationship-web.md` — how characters relate
+      - `output/quest-structure.md` — which quests need dialogue
+      - `output/branch-map.md` — which branch points need choice dialogue
+      - `config/narrative-rules.md` — dialogue conventions
+
+      Write dialogue using templates/dialogue-tree-template.md as your format.
+
+      Write dialogue for:
+      1. EVERY main quest — at least one scene per quest (the key dramatic moment)
+      2. EVERY major branch point — the scene where the player makes the pivotal choice
+      3. KEY side quest moments — the opener and climax of each side quest chain
+      4. At least one companion loyalty scene per recruitable companion
+
+      Dialogue files go in `output/dialogues/` — naming: `<quest-id>-<scene-name>.md`
+      Examples: `main-act1-q1-tavern-meeting.md`, `branch-council-vote.md`, `side-thieves-q1-intro.md`
+
+      After writing all dialogue files, create:
+      - `output/dialogue-index.json`:
+        {
+          "dialogues": {
+            "<filename>": {
+              "quest": "quest-id",
+              "scene_name": "...",
+              "characters": ["char-id", ...],
+              "branch_consequences": ["describes what choice leads where"]
+            }
+          }
+        }
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false
+
+  lore-validation:
+    mode: agent
+    agent: lore-keeper
+    directive: |
+      Read `output/lore-index.json` as your canonical reference. This is the ground truth.
+
+      Systematically scan each of the following files for lore violations:
+      1. Every file in `output/dialogues/` — all dialogue trees
+      2. `output/quest-structure.md` — check all proper nouns, faction references
+      3. `output/branch-map.md` — check all proper nouns
+
+      For each violation found, record:
+      - File name
+      - What was written (exact quote)
+      - What the lore says (cite the lore-index entry)
+      - Severity: CRITICAL | MODERATE | MINOR
+
+      Write `output/lore-report.md` with:
+      - Header: total violation counts by severity
+      - Violations grouped by severity (CRITICAL first)
+      - Final line: "LORE STATUS: CLEAN" or "LORE STATUS: VIOLATIONS FOUND (N critical, N moderate, N minor)"
+
+      Be thorough — the continuity-checker reads your report to decide whether to advance or rework.
+      If you find no violations, say so explicitly: "No lore violations found."
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false
+
+  continuity-check:
+    mode: agent
+    agent: continuity-checker
+    directive: |
+      Read ALL outputs before making your decision:
+      - `output/world-bible.md`
+      - `output/lore-index.json`
+      - `output/character-profiles.md`
+      - `output/relationship-web.md`
+      - `output/quest-structure.md`
+      - `output/quest-dependencies.json`
+      - `output/branch-map.md`
+      - `output/dialogue-index.json`
+      - All files in `output/dialogues/`
+      - `output/lore-report.md`
+
+      Use sequential-thinking to work through each validation dimension:
+
+      1. Quest dependency integrity: walk the dependency graph — can every quest be reached?
+         Any circular dependencies? Any quest with a prerequisite that can never be completed?
+
+      2. Branch consistency: every branch path from branch-map.md must lead to a valid ending.
+         Every major player choice must have downstream consequences.
+
+      3. Character arc coherence: cross-reference character-profiles.md with quest appearances.
+         Can a character appear in a quest after they've been killed in an alternate path?
+         Do all character arcs have resolutions in all major endings?
+
+      4. Lore adherence: read lore-report.md. CRITICAL violations → rework.
+         MODERATE violations → note them and still consider rework if significant.
+
+      5. Dialogue completeness: every main quest in quest-structure.md must have at least one
+         dialogue file in dialogue-index.json. Every major branch point must have dialogue.
+
+      If rework: write `output/continuity-notes.md` with numbered, specific, actionable issues.
+      Example format:
+        1. CHARACTER ARC: Serana (companion) appears in main-act3-q2 dialogue but she can be
+           killed in main-act2-q3. Add an alternate scene for when she is dead, or gate her
+           appearance behind a "required_characters: alive" check.
+
+      Emit your JSON verdict as the LAST line of your output:
+      {"verdict": "advance", "reasoning": "All 5 dimensions pass — narrative is coherent and complete"}
+      or
+      {"verdict": "rework", "reasoning": "N issues found — see continuity-notes.md"}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: false
+    decision_contract:
+      required_fields:
+        - verdict
+        - reasoning
+
+  package-compile:
+    mode: command
+    command:
+      program: bash
+      args:
+        - "-c"
+        - |
+          set -e
+          mkdir -p output/final
+
+          echo "# Narrative Package — Compiled Design Document" > output/final/narrative-package.md
+          echo "" >> output/final/narrative-package.md
+          echo "Generated: $(date -u '+%Y-%m-%d %H:%M UTC')" >> output/final/narrative-package.md
+          echo "" >> output/final/narrative-package.md
+
+          if [ -f output/world-bible.md ]; then
+            echo "---" >> output/final/narrative-package.md
+            echo "" >> output/final/narrative-package.md
+            cat output/world-bible.md >> output/final/narrative-package.md
+          fi
+
+          if [ -f output/character-profiles.md ]; then
+            echo "" >> output/final/narrative-package.md
+            echo "---" >> output/final/narrative-package.md
+            echo "" >> output/final/narrative-package.md
+            cat output/character-profiles.md >> output/final/narrative-package.md
+          fi
+
+          if [ -f output/quest-structure.md ]; then
+            echo "" >> output/final/narrative-package.md
+            echo "---" >> output/final/narrative-package.md
+            echo "" >> output/final/narrative-package.md
+            cat output/quest-structure.md >> output/final/narrative-package.md
+          fi
+
+          # Compile quest dependency graph in human-readable form
+          echo "# Quest Dependency Graph" > output/final/quest-graph.md
+          if [ -f output/quest-dependencies.json ]; then
+            echo "" >> output/final/quest-graph.md
+            echo '```json' >> output/final/quest-graph.md
+            cat output/quest-dependencies.json >> output/final/quest-graph.md
+            echo '```' >> output/final/quest-graph.md
+          fi
+          if [ -f output/branch-map.md ]; then
+            echo "" >> output/final/quest-graph.md
+            cat output/branch-map.md >> output/final/quest-graph.md
+          fi
+
+          # Compile all dialogue in quest order
+          echo "# Dialogue Script — All Scenes" > output/final/dialogue-script.md
+          echo "" >> output/final/dialogue-script.md
+          echo "Generated: $(date -u '+%Y-%m-%d %H:%M UTC')" >> output/final/dialogue-script.md
+          DIALOGUE_COUNT=0
+          if [ -d output/dialogues ]; then
+            for f in output/dialogues/*.md; do
+              [ -f "$f" ] || continue
+              echo "" >> output/final/dialogue-script.md
+              echo "---" >> output/final/dialogue-script.md
+              echo "" >> output/final/dialogue-script.md
+              cat "$f" >> output/final/dialogue-script.md
+              DIALOGUE_COUNT=$((DIALOGUE_COUNT + 1))
+            done
+          fi
+
+          # Count quests from quest-dependencies.json
+          QUEST_COUNT=0
+          if [ -f output/quest-dependencies.json ] && command -v python3 >/dev/null 2>&1; then
+            QUEST_COUNT=$(python3 -c "import json; d=json.load(open('output/quest-dependencies.json')); print(len(d.get('quests', {})))" 2>/dev/null || echo 0)
+          fi
+
+          echo ""
+          echo "========================================"
+          echo "  NARRATIVE PACKAGE COMPILED"
+          echo "========================================"
+          echo "  Quest count:    $QUEST_COUNT"
+          echo "  Dialogue files: $DIALOGUE_COUNT"
+          echo ""
+          echo "  Output files:"
+          echo "  - output/final/narrative-package.md"
+          echo "  - output/final/quest-graph.md"
+          echo "  - output/final/dialogue-script.md"
+          echo "========================================"
+      cwd_mode: project_root
+      timeout_secs: 120

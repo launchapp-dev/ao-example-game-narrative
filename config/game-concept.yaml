@@ -1,0 +1,64 @@
+# Game Concept Configuration
+# Edit this file to change the game the pipeline generates narrative for.
+
+title: "Echoes of the Shattered Crown"
+
+genre: dark-fantasy
+tone: grimdark-with-hope  # bleak world, but player choices can restore some light
+
+# Core setting
+setting:
+  type: medieval-fantasy
+  world_name: Valdenmoor
+  primary_conflict: "Three factions vie for control of the Wellspring — the dying source of all magic in the kingdom"
+  era: "Post-collapse — 40 years after the fall of the united kingdom"
+  theme_keywords:
+    - power-corrupts
+    - legacy-of-war
+    - sacrifice-vs-survival
+    - what-makes-a-ruler
+
+# The central factions (world-builder will flesh these out fully)
+factions:
+  - name: The Remnant Throne
+    archetype: authoritarian-order
+    goal: Restore the old kingdom under the monarch's rule — by force if necessary
+    symbol: broken-crown
+
+  - name: The Wellborn Circle
+    archetype: elitist-mages
+    goal: Monopolize access to the Wellspring — only the magically gifted deserve power
+    symbol: eye-within-a-spiral
+
+  - name: The Hollow Compact
+    archetype: pragmatist-merchants
+    goal: Commodify the Wellspring — sell its power to the highest bidder regardless of consequence
+    symbol: iron-scales
+
+# The central magical mechanic
+power_system:
+  name: Wellspring Attunement
+  description: "Magic flows from the Wellspring — a fissure in the earth that leaks raw arcane energy. Attuned individuals (Wellborn) can channel it, but the source is visibly dimming. No one knows why."
+  rules:
+    - Magic requires a living conduit — it cannot be stored in objects without human channeling
+    - Extended use causes Fading — a progressive desensitization that eventually leaves the caster deaf to the Wellspring forever
+    - The Wellspring pulses on lunar cycles — power waxes and wanes predictably
+    - Wild magic (unstructured channeling) is unpredictable and physically dangerous
+  mystery: "The Wellspring is dying because something is feeding on it from below. The truth of what it is becomes the final act revelation."
+
+# Narrative targets (narrative-architect should hit these numbers)
+targets:
+  acts: 4
+  main_quests_per_act: 3
+  side_quest_chains: 5
+  major_branch_points: 6
+  distinct_endings: 3
+  companion_characters: 3
+
+# Player character
+protagonist:
+  origin_options:
+    - Disgraced soldier of the Remnant Throne
+    - Fading mage of the Wellborn Circle
+    - Orphaned merchant from a Compact-destroyed village
+  special_trait: "The protagonist is unusual — they are unaligned to any faction at the start and are beginning to Show Signs of Attunement without having been Wellborn-trained. This is theoretically impossible and makes them dangerous to all factions."
